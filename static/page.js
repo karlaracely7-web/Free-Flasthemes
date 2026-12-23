@@ -2,13 +2,21 @@ const fUtil = require("../misc/file");
 const stuff = require("./info");
 const http = require("http");
 
+function toScriptString(value) {
+	return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (char) =>
+		"\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")
+	);
+}
+function escapeAttribute(value) {
+	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 function toAttrString(table) {
-	return typeof table == "object"
+	return escapeAttribute(typeof table == "object"
 		? Object.keys(table)
 				.filter((key) => table[key] !== null)
 				.map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(table[key])}`)
 				.join("&")
-		: table.replace(/"/g, '\\"');
+		: table);
 }
 function toParamString(table) {
 	return Object.keys(table)
@@ -17,7 +25,7 @@ function toParamString(table) {
 }
 function toObjectString(attrs, params) {
 	return `<object id="obj" ${Object.keys(attrs)
-		.map((key) => `${key}="${attrs[key].replace(/"/g, '\\"')}"`)
+		.map((key) => `${key}="${escapeAttribute(attrs[key])}"`)
 		.join(" ")}>${toParamString(params)}</object>`;
 }
 
@@ -188,7 +196,7 @@ module.exports = function (req, res, url) {
 	res.setHeader("Content-Type", "text/html; charset=UTF-8");
 	Object.assign(params.flashvars, query);
 	res.end(
-		`<script>document.title='${title}',flashvars=${JSON.stringify(
+		`<script>document.title=${toScriptString(title)},flashvars=${toScriptString(
 			params.flashvars
 		)}</script><body style="margin:0px">${toObjectString(attrs, params)}</body>${stuff.pages[url.pathname] || ""}`
 	);
