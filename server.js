@@ -10,6 +10,7 @@ const cht = require("./character/thmb");
 const chu = require("./character/upload");
 const mvu = require("./movie/upload");
 const asu = require("./asset/upload");
+const asr = require("./asset/record");
 const stl = require("./static/load");
 const stp = require("./static/page");
 const asl = require("./asset/load");
@@ -29,7 +30,7 @@ const tsv = require("./tts/voices");
 const tsl = require("./tts/load");
 const url = require("url");
 
-const functions = [mvL, chu, stu, Chl, pmc, asl, Mvt, MvL, chl, thl, thL, chs, cht, asL, tsl, chr, ast, mvm, mvl, mvs, mvt, tsv, asu, mvu, stp, stl];
+const functions = [asr, mvL, chu, stu, Chl, pmc, asl, Mvt, MvL, chl, thl, thL, chs, cht, asL, tsl, chr, ast, mvm, mvl, mvs, mvt, tsv, asu, mvu, stp, stl];
 
 module.exports = http
 	.createServer((req, res) => {
