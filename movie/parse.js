@@ -328,7 +328,8 @@ module.exports = {
 						ugcString += `<sound subtype="sound" id="${name}.swf" name="${name}.swf" downloadtype="progressive"/>`;
 					} else if (sfile.startsWith("ugc.")) {
 						var subtype, fileName;
-						if (ttsData) {
+						// Mic recordings have ttsdata too, but no voice.
+						if (ttsData && ttsData.childNamed("voice")) {
 							var text = ttsData.childNamed("text").val;
 							var vName = ttsData.childNamed("voice").val;
 							var vInfo = ttsInfo.voices[vName];
