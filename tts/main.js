@@ -1,6 +1,6 @@
 const voices = require("./info").voices;
 const qs = require("querystring");
-const brotli = require("brotli");
+const brotli = require("brotli/decompress");
 const https = require("https");
 const md5 = require("js-md5");
 const http = require("http");
@@ -272,7 +272,7 @@ module.exports = (voiceName, text) => {
 						var buffers = [];
 						r.on("data", (d) => buffers.push(d));
 						r.on("end", () => {
-							const xml = String.fromCharCode.apply(null, brotli.decompress(Buffer.concat(buffers)));
+							const xml = String.fromCharCode.apply(null, brotli(Buffer.concat(buffers)));
 							const beg = xml.indexOf("https://cerevoice.s3.amazonaws.com/");
 							const end = xml.indexOf(".mp3", beg) + 4;
 							const loc = xml.substr(beg, end - beg).toString();
