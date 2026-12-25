@@ -1,4 +1,3 @@
-var mp3Duration = require("mp3-duration");
 const chars = require("../character/main");
 const fUtil = require("../misc/file");
 const caché = require("./caché");
@@ -36,60 +35,39 @@ module.exports = {
                 }
 	},
 	list(mId, mode) {
-		var ret = [];
-		var files = caché.list(mId);
-		files.forEach((aId) => {
-			var dot = aId.lastIndexOf(".");
-			var dash = aId.lastIndexOf("-");
-			var name = aId.substr(0, dash);
-			var ext = aId.substr(dot + 1);
-			var fMode = aId.substr(dash + 1, dot - dash - 1);
-			switch (fMode) {	
-				case 'music':
-					var fMode = 'sound';
-					var subtype = 'bgmusic';
-					break;
-				case 'voiceover':
-					var fMode = 'sound';
-					var subtype = 'voiceover';
-					break;
-				case 'soundeffect':
-					var fMode = 'sound';
-					var subtype = 'soundeffect';
-					break;
-			}
-			if (fMode == mode) {
-				if (fMode == 'sound') {
-					ret.push({ id: aId, ext: ext, name: name, mode: fMode, subtype: subtype});
-				} else {
-				ret.push({ id: aId, ext: ext, name: name, mode: fMode });
-				
-			}
+		return caché
+			.list(mId)
+			.map((id) => {
+				const dot = id.lastIndexOf(".");
+				const dash = id.lastIndexOf("-");
+				if (dot < 0 || dash < 0 || dash >= dot) return null;
 
-			return new Promise(function (resolve, reject) {
-				console.log(`${process.env.CACHÉ_FOLDER}/${mId}.${aId}`);
-				mp3Duration(`${process.env.CACHÉ_FOLDER}/${mId}.${aId}`, (e, d) => {
-					var dur = d * 1e3;
-					console.log(dur);
-					var dot = aId.lastIndexOf(".");
-					var dash = aId.lastIndexOf("-");
-					var name = aId.substr(0, dash);
-					var ext = aId.substr(dot + 1);
-					var subtype = aId.substr(dash + 1, dot - dash - 1);
-					console.log(subtype);
-                                        if (dur == '0' || 'undefined') {
-					        ret.push({ id: aId, ext: ext, name: name, subtype: subtype});
-                                        } else {
-                                                ret.push({ id: aId, ext: ext, name: name, subtype: subtype, duration: dur });
-                                        }
-					console.log(ret);
-				});
-				resolve(ret);
-				reject(ret)
-			});
-		}
-	});
-		return ret;
+				const ext = id.slice(dot + 1);
+				const name = id.slice(0, dash);
+				let fileMode = id.slice(dash + 1, dot);
+				let subtype;
+				switch (fileMode) {
+					case "music":
+						fileMode = "sound";
+						subtype = "bgmusic";
+						break;
+					case "voiceover":
+						fileMode = "sound";
+						subtype = "voiceover";
+						break;
+					case "soundeffect":
+						fileMode = "sound";
+						subtype = "soundeffect";
+						break;
+					case "tts":
+						fileMode = "sound";
+						subtype = "tts";
+						break;
+				}
+				if (fileMode !== mode) return null;
+				return { id, ext, name, mode: fileMode, subtype };
+			})
+			.filter(Boolean);
 	},
 
 	listAll(mId) {

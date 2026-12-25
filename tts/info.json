@@ -2691,6 +2691,9 @@
 		"ko": "Korean",
 		"pl": "Polish",
 		"nl": "Dutch",
-		"cy": "Welsh"
+		"cy": "Welsh",
+		"gd": "Scottish Gaelic",
+		"is": "Icelandic",
+		"nb": "Norwegian Bokmål"
 	}
 }

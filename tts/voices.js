@@ -1,22 +1,53 @@
-const info = require('./info');
+const info = require("./info");
 const http = require("http");
-const voices = info.voices, langs = {};
+const voicesByLanguage = {};
 
-Object.keys(voices).forEach(i => {
-	const v = voices[i], l = v.language;
-	langs[l] = langs[l] || [];
-	langs[l].push(`<voice id="${i}" desc="${v.desc}" sex="${v.gender}" demo-url="" country="${v.country}" plus="N"/>`);
-})
+function escapeXml(value) {
+	return String(value).replace(/[<>&'"]/g, (character) => {
+		switch (character) {
+			case "<":
+				return "&lt;";
+			case ">":
+				return "&gt;";
+			case "&":
+				return "&amp;";
+			case "'":
+				return "&apos;";
+			default:
+				return "&quot;";
+		}
+	});
+}
 
-const xml = `${process.env.XML_HEADER}<voices>${
-	Object.keys(langs).sort().map(i => {
-		const v = langs[i], l = info.languages[i];
-		return `<language id="${i}" desc="${l}">${v.join('')}</language>`;
-	}).join('')}</voices>`;
+Object.entries(info.voices)
+	.filter(([, voice]) => voice.source !== "svox" || Boolean(process.env.SVOX_API_KEY))
+	.forEach(([id, voice]) => {
+		const language = voice.language;
+		voicesByLanguage[language] = voicesByLanguage[language] || [];
+		voicesByLanguage[language].push(
+			`<voice id="${escapeXml(id)}" desc="${escapeXml(voice.desc)}" sex="${escapeXml(voice.gender)}" demo-url="" country="${escapeXml(voice.country)}" plus="N"/>`
+		);
+	});
 
+const xml = `${process.env.XML_HEADER}<voices>${Object.keys(voicesByLanguage)
+	.sort()
+	.map((language) => {
+		const label = info.languages[language] || language;
+		return `<language id="${escapeXml(language)}" desc="${escapeXml(label)}">${voicesByLanguage[
+			language
+		].join("")}</language>`;
+	})
+	.join("")}</voices>`;
+
+/**
+ * @param {http.IncomingMessage} req
+ * @param {http.ServerResponse} res
+ * @param {import("url").UrlWithParsedQuery} url
+ * @returns {boolean}
+ */
 module.exports = function (req, res, url) {
-	if (req.method != 'POST' || url.path != '/goapi/getTextToSpeechVoices/') return;
-	res.setHeader('Content-Type', 'text/html; charset=UTF-8');
+	if (req.method !== "POST" || url.pathname !== "/goapi/getTextToSpeechVoices/") return;
+	res.setHeader("Content-Type", "text/xml; charset=UTF-8");
 	res.end(xml);
 	return true;
-}
+};

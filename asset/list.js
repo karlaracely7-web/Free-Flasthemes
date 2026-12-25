@@ -6,6 +6,24 @@ const movie = require("../movie/main");
 const base = Buffer.alloc(1, 0);
 const asset = require("./main");
 const http = require("http");
+const mp3Duration = require("mp3-duration");
+
+function durationInMilliseconds(buffer) {
+	return new Promise((resolve, reject) => {
+		mp3Duration(buffer, (error, seconds) => {
+			if (error) {
+				reject(error);
+				return;
+			}
+			const duration = Math.round(seconds * 1000);
+			if (!Number.isFinite(duration) || duration <= 0) {
+				reject(new Error("Unable to read the MP3 duration."));
+				return;
+			}
+			resolve(duration);
+		});
+	});
+}
 const fs = require("fs");
 
 async function listAssets(data, makeZip) {
@@ -31,6 +49,15 @@ async function listAssets(data, makeZip) {
 		}
 		case "sound": {
 			files = asset.list(mId, "sound");
+			files = await Promise.all(
+				files.map(async (file) => ({
+					...file,
+					duration:
+						file.ext.toLowerCase() === "mp3"
+							? await durationInMilliseconds(asset.load(mId, file.id))
+							: 0,
+				}))
+			);
 			xmlString = `${header}<ugc more="0">${files
 				.map((v) =>`<sound subtype="${v.subtype}" id="${v.id}" name="${v.name}" enable="Y" duration="${v.duration}" downloadtype="progressive"/>`)
 				.join("")}</ugc>`;
@@ -127,11 +154,17 @@ module.exports = function (req, res, url) {
 		case "GET": {
 			var q = url.query;
 			if (q.movieId && q.type) {
-				listAssets(q, makeZip).then((buff) => {
-					const type = makeZip ? "application/zip" : "text/xml";
-					res.setHeader("Content-Type", type);
-					res.end(buff);
-				});
+				listAssets(q, makeZip)
+					.then((buff) => {
+						const type = makeZip ? "application/zip" : "text/xml";
+						res.setHeader("Content-Type", type);
+						res.end(buff);
+					})
+					.catch((error) => {
+						console.error("Unable to list user assets:", error);
+						res.statusCode = 500;
+						res.end();
+					});
 				return true;
 			} else return;
 		}
@@ -143,6 +176,11 @@ module.exports = function (req, res, url) {
 					res.setHeader("Content-Type", type);
 					if (makeZip) res.write(base);
 					res.end(buff);
+				})
+				.catch((error) => {
+					console.error("Unable to list user assets:", error);
+					res.statusCode = 500;
+					res.end();
 				});
 			return true;
 		}
