@@ -3,6 +3,25 @@ const asset = require("./main");
 const character = require("../character/main");
 const http = require("http");
 
+function contentTypeForAsset(assetId) {
+	const extension = assetId.split(".").pop().toLowerCase();
+	return (
+		{
+			png: "image/png",
+			jpg: "image/jpeg",
+			jpeg: "image/jpeg",
+			gif: "image/gif",
+			webp: "image/webp",
+			mp4: "video/mp4",
+			webm: "video/webm",
+			ogv: "video/ogg",
+			mov: "video/quicktime",
+			mp3: "audio/mpeg",
+			wav: "audio/wav",
+		}[extension] || "application/octet-stream"
+	);
+}
+
 /**
  * @param {http.IncomingMessage} req
  * @param {http.ServerResponse} res
@@ -12,32 +31,21 @@ const http = require("http");
 module.exports = function (req, res, url) {
 	switch (req.method) {
 		case "GET": {
-			const match = req.url.match(/\/(assets|goapi\/getAsset)\/([^/]+)\/([^.]+)(?:\.xml)?$/);
+			const match = req.url.match(/\/(assets|goapi\/getAsset)\/([^/]+)\/([^/]+)(?:\.xml)?$/);
 			if (!match) return;
 
-			const mId = match[1];
-			const aId = match[2];
-			const b = asset.load(mId, aId);
+			const mId = match[2];
+			const assetId = match[3];
+			const b = asset.load(mId, assetId);
 			if (b) {
 				res.statusCode = 200;
+				res.setHeader("Content-Type", contentTypeForAsset(assetId));
+				res.setHeader("Content-Length", b.length);
 				res.end(b);
 			} else {
 				res.statusCode = 404;
-				res.end(e);
+				res.end();
 			}
-			const charMatch = req.url.match(/\/characters\/([^.]+)(?:\.xml)?$/);
-			if (!charMatch) return;
-
-			var id = charMatch[1];
-			res.setHeader("Content-Type", "text/xml");
-			character
-				.load(id)
-				.then((v) => {
-					(res.statusCode = 200), res.end(v);
-				})
-				.catch((e) => {
-					(res.statusCode = 404), res.end(e);
-				});
 			return true;
 		}
 
@@ -51,7 +59,7 @@ module.exports = function (req, res, url) {
 						const b = asset.load(mId, aId);
 						if (b) {
 							res.setHeader("Content-Length", b.length);
-							res.setHeader("Content-Type", "audio/mp3");
+							res.setHeader("Content-Type", contentTypeForAsset(aId));
 							res.end(b);
 						} else {
 							res.statusCode = 404;

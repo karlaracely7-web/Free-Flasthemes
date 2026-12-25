@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Your Media On FlashThemes</title>
+	<style>
+		* { box-sizing: border-box; }
+		body { margin: 0; background: #f6f7f9; color: #30343b; font: 15px/1.5 Arial, sans-serif; }
+		header { align-items: center; background: #1e1e1e; color: #fff; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 12px 24px; }
+		header a { color: #fff; text-decoration: none; }
+		header nav { display: flex; flex-wrap: wrap; gap: 18px; }
+		header nav a:hover, header nav button:hover { color: #ff8a50; }
+		header nav button, .upload-button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; }
+		main { margin: 32px auto; max-width: 1160px; padding: 0 20px; }
+		.intro { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 24px; }
+		h1 { font-size: 28px; margin: 0; }
+		.intro p { color: #656d78; margin: 4px 0 0; }
+		.upload-button { background: #d85e27; border-radius: 4px; color: #fff; display: inline-block; font-weight: 700; padding: 10px 16px; }
+		.upload-button:hover { background: #bd4d1b; }
+		#file { display: none; }
+		#status { color: #a33; min-height: 1.5em; }
+		.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+		.card { background: #fff; border: 1px solid #e0e3e8; border-radius: 7px; overflow: hidden; }
+		.preview { align-items: center; background: #e8eaee; display: flex; height: 180px; justify-content: center; }
+		.preview img, .preview video { height: 100%; object-fit: contain; width: 100%; }
+		.card-info { padding: 12px; }
+		.name { font-weight: 700; overflow-wrap: anywhere; }
+		.date { color: #707782; font-size: 12px; margin-top: 3px; }
+		.actions { display: flex; gap: 14px; margin-top: 12px; }
+		.actions a, .actions button { background: none; border: 0; color: #315d91; cursor: pointer; font: inherit; padding: 0; text-decoration: none; }
+		.actions a:hover, .actions button:hover { text-decoration: underline; }
+		.empty { background: #fff; border: 1px dashed #c8cdd4; border-radius: 7px; color: #656d78; padding: 40px 20px; text-align: center; }
+	</style>
+</head>
+<body>
+	<header>
+		<a href="movies.html"><strong>FlashThemes</strong></a>
+		<nav aria-label="Main navigation">
+			<a href="movies.html">Your videos</a>
+			<a href="characters.html">Your characters</a>
+			<a href="starters.html">Your starters</a>
+			<button type="button" id="clear-wallpaper">Clear wallpaper</button>
+		</nav>
+	</header>
+	<main>
+		<div class="intro">
+			<div>
+				<h1>Your media</h1>
+				<p>Upload images and videos to keep them in this library.</p>
+			</div>
+			<form id="upload-form" action="/upload_media" method="post" enctype="multipart/form-data">
+				<label class="upload-button" for="file">☁ Upload media</label>
+				<input id="file" name="import" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/ogg,video/quicktime">
+			</form>
+		</div>
+		<p id="status" role="status" aria-live="polite"></p>
+		<section id="media-grid" class="grid" aria-label="Uploaded media"></section>
+	</main>
+	<script src="wallpaper.js"></script>
+	<script>
+		const grid = document.getElementById("media-grid");
+		const status = document.getElementById("status");
+
+		document.getElementById("file").addEventListener("change", function () {
+			if (this.files.length) document.getElementById("upload-form").submit();
+		});
+
+		document.getElementById("clear-wallpaper").addEventListener("click", function () {
+			status.textContent = window.clearWallpaper() ? "Wallpaper cleared." : "Could not clear the wallpaper. Check browser storage settings.";
+		});
+
+		function addMedia(item) {
+			const card = document.createElement("article");
+			card.className = "card";
+			const preview = document.createElement("div");
+			preview.className = "preview";
+			if (item.kind === "image") {
+				const image = document.createElement("img");
+				image.src = item.url;
+				image.alt = item.name;
+				preview.appendChild(image);
+			} else {
+				const video = document.createElement("video");
+				video.src = item.url;
+				video.controls = true;
+				video.preload = "metadata";
+				video.setAttribute("aria-label", item.name);
+				preview.appendChild(video);
+			}
+
+			const info = document.createElement("div");
+			info.className = "card-info";
+			const name = document.createElement("div");
+			name.className = "name";
+			name.textContent = item.name;
+			const date = document.createElement("div");
+			date.className = "date";
+			date.textContent = new Date(item.uploadedAt).toLocaleString();
+			const actions = document.createElement("div");
+			actions.className = "actions";
+			const download = document.createElement("a");
+			download.href = `${item.url}?download=1`;
+			download.download = item.name;
+			download.textContent = "Download";
+			actions.appendChild(download);
+
+			if (item.kind === "image") {
+				const wallpaper = document.createElement("button");
+				wallpaper.type = "button";
+				wallpaper.textContent = "Set as wallpaper";
+				wallpaper.addEventListener("click", function () {
+					status.textContent = window.setWallpaper(item.url)
+						? `${item.name} is now your wallpaper.`
+						: "Could not set the wallpaper. Check browser storage settings.";
+				});
+				actions.appendChild(wallpaper);
+			}
+
+			info.append(name, date, actions);
+			card.append(preview, info);
+			grid.appendChild(card);
+		}
+
+		fetch("/mediaList")
+			.then((response) => {
+				if (!response.ok) throw new Error(`Media list request failed (${response.status}).`);
+				return response.json();
+			})
+			.then((items) => {
+				if (!items.length) {
+					const empty = document.createElement("div");
+					empty.className = "empty";
+					empty.textContent = "No media uploaded yet. Choose Upload media to add an image or video.";
+					grid.appendChild(empty);
+					return;
+				}
+				items.forEach(addMedia);
+			})
+			.catch((error) => {
+				status.textContent = "Could not load your media. Refresh the page to try again.";
+				console.error(error);
+			});
+	</script>
+</body>
+</html>

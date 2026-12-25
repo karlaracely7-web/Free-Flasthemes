@@ -7,3 +7,6 @@ You also cannot save starters in FlashThemes using this channel. i would say tha
 
 ## Limitations in other releases.
 N/A
+
+## Media library
+Open **Your Media** from the videos, characters, or starters page to upload PNG, JPG, GIF, or WEBP images and MP4, WEBM, OGV, or MOV videos. Uploaded files can be previewed and downloaded. Images can also be set as a wallpaper for the list pages in the current browser; use **Clear wallpaper** to remove it.

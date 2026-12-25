@@ -88,6 +88,11 @@ async function listAssets(data, makeZip) {
 					fUtil.addToZip(zip, `${file.mode}/${file.id}`, buffer);
 					break;
 				}
+				case "video": {
+					const buffer = asset.load(mId, file.id);
+					fUtil.addToZip(zip, `video/${file.id}`, buffer);
+					break;
+				}
 				case "prop": {
 					fUtil.addToZip(zip, `${file.mode}/${file.id}`, fs.readFileSync(`${process.env.PROPS_FOLDER}/${file.id}`));
 					break;
