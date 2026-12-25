@@ -10,3 +10,5 @@ N/A
 
 ## Media library
 Open **Your Media** from the videos, characters, or starters page to upload PNG, JPG, GIF, or WEBP images and MP4, WEBM, OGV, or MOV videos. Uploaded files can be previewed and downloaded. Images can also be set as a wallpaper for the list pages in the current browser; use **Clear wallpaper** to remove it.
+
+The **South Park** item under **Create a Character** opens SP-Studio in a new tab; FlashThemes does not host SP-Studio artwork. The SVOX voice is shown only when `SVOX_API_KEY` is configured in the server environment.
