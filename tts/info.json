@@ -80,6 +80,14 @@
 			"arg": "David",
 			"desc": "David"
 		},
+		"danny_fish": {
+			"country": "US",
+			"language": "en",
+			"gender": "M",
+			"source": "fishaudio",
+			"arg": "d3fb1b0a186548fb9ea6bb7f64a34afa",
+			"desc": "DANNY"
+		},
 		"diane": {
 			"country": "US",
 			"language": "en",
