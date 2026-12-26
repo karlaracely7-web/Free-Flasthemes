@@ -217,6 +217,27 @@ module.exports = async function synthesize(voiceName, text) {
 			).buffer;
 		}
 
+		case "fishaudio": {
+			if (!process.env.FISH_AUDIO_API_KEY) {
+				throw new Error("This voice needs FISH_AUDIO_API_KEY, which is not configured.");
+			}
+			return (
+				await requestBuffer(
+					{
+						hostname: "api.fish.audio",
+						path: "/v1/tts",
+						method: "POST",
+						headers: {
+							Authorization: `Bearer ${process.env.FISH_AUDIO_API_KEY}`,
+							"Content-Type": "application/json",
+							model: "s3-pro-free",
+						},
+					},
+					JSON.stringify({ text, reference_id: voice.arg, format: "mp3" })
+				)
+			).buffer;
+		}
+
 		case "cereproc": {
 			const escapeXml = (value) =>
 				value.replace(/[<>&'"]/g, (character) => {

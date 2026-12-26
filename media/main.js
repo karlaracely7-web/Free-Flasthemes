@@ -15,8 +15,6 @@ const types = {
 	mov: { contentType: "video/quicktime", kind: "video" },
 };
 
-fs.mkdirSync(folder, { recursive: true });
-
 function filePath(id, extension) {
 	return path.join(folder, `${id}.${extension}`);
 }
@@ -49,6 +47,8 @@ module.exports = {
 			uploadedAt: new Date().toISOString(),
 		};
 
+		// Created on first upload: some hosts mount the app read-only, and startup must not write.
+		fs.mkdirSync(folder, { recursive: true });
 		fs.copyFileSync(file.path, destination, fs.constants.COPYFILE_EXCL);
 		try {
 			fs.writeFileSync(metadataPath, JSON.stringify(metadata), { flag: "wx" });
@@ -61,6 +61,7 @@ module.exports = {
 	},
 
 	list() {
+		if (!fs.existsSync(folder)) return [];
 		return fs
 			.readdirSync(folder)
 			.filter((name) => /^[a-f0-9]{24}\.json$/.test(name))
